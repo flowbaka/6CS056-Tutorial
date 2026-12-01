@@ -11,9 +11,6 @@ use Illuminate\Http\JsonResponse;
 
 class CourseController extends Controller
 {
-    /**
-     * Display a listing of courses.
-     */
     public function index()
     {
         $courses = Course::all();
@@ -21,9 +18,6 @@ class CourseController extends Controller
         return CourseResource::collection($courses);
     }
 
-    /**
-     * Store a newly created course.
-     */
     public function store(StoreCourseRequest $request)
     {
         $course = Course::create($request->validated());
@@ -33,17 +27,11 @@ class CourseController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Display the specified course.
-     */
     public function show(Course $course)
     {
         return new CourseResource($course);
     }
 
-    /**
-     * Update the specified course.
-     */
     public function update(UpdateCourseRequest $request, Course $course)
     {
         $course->update($request->validated());
@@ -51,9 +39,6 @@ class CourseController extends Controller
         return new CourseResource($course->fresh());
     }
 
-    /**
-     * Remove the specified course.
-     */
     public function destroy(Course $course): JsonResponse
     {
         $course->delete();

@@ -2,14 +2,13 @@
 
 namespace App\Http\Requests\Student;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreStudentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // Must be true so requests are allowed!
+        return true;
     }
 
     public function rules(): array
