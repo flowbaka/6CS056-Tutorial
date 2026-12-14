@@ -28,8 +28,10 @@
                         <td>{{ $course->is_active ? 'Active' : 'Inactive' }}</td>
                         <td>
                             <a href="{{ route('courses.show', $course) }}">View</a>
-                            <a href="{{ route('courses.edit', $course) }}">Edit</a>
-                            @include('partials.delete-form', ['action' => route('courses.destroy', $course), 'confirmation' => 'Delete this course?', 'label' => 'Delete course ' . $course->name])
+                            @can('manage-course', $course)
+                                <a href="{{ route('courses.edit', $course) }}">Edit</a>
+                                @include('partials.delete-form', ['action' => route('courses.destroy', $course), 'confirmation' => 'Delete this course?', 'label' => 'Delete course ' . $course->name])
+                            @endcan
                         </td>
                     </tr>
                 @empty

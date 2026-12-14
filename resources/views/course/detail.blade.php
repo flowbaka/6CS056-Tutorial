@@ -23,6 +23,8 @@
         <dd>{{ $course->updated_at->format('j M Y, H:i') }}</dd>
     </dl>
 
-    <a href="{{ route('courses.edit', $course) }}">Edit course</a>
-    @include('partials.delete-form', ['action' => route('courses.destroy', $course), 'confirmation' => 'Delete this course?', 'label' => 'Delete course ' . $course->name])
+    @can('manage-course', $course)
+        <a href="{{ route('courses.edit', $course) }}">Edit course</a>
+        @include('partials.delete-form', ['action' => route('courses.destroy', $course), 'confirmation' => 'Delete this course?', 'label' => 'Delete course ' . $course->name])
+    @endcan
 @endsection

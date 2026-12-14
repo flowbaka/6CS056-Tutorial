@@ -25,6 +25,8 @@
         <dd>{{ $student->updated_at->format('j M Y, H:i') }}</dd>
     </dl>
 
-    <a href="{{ route('students.edit', $student) }}">Edit student</a>
-    @include('partials.delete-form', ['action' => route('students.destroy', $student), 'confirmation' => 'Delete this student?', 'label' => 'Delete student ' . $student->name])
+    @can('manage-student', $student)
+        <a href="{{ route('students.edit', $student) }}">Edit student</a>
+        @include('partials.delete-form', ['action' => route('students.destroy', $student), 'confirmation' => 'Delete this student?', 'label' => 'Delete student ' . $student->name])
+    @endcan
 @endsection

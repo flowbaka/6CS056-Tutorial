@@ -26,8 +26,10 @@
                         <td>{{ $student->phone }}</td>
                         <td>
                             <a href="{{ route('students.show', $student) }}">View</a>
-                            <a href="{{ route('students.edit', $student) }}">Edit</a>
-                            @include('partials.delete-form', ['action' => route('students.destroy', $student), 'confirmation' => 'Delete this student?', 'label' => 'Delete student ' . $student->name])
+                            @can('manage-student', $student)
+                                <a href="{{ route('students.edit', $student) }}">Edit</a>
+                                @include('partials.delete-form', ['action' => route('students.destroy', $student), 'confirmation' => 'Delete this student?', 'label' => 'Delete student ' . $student->name])
+                            @endcan
                         </td>
                     </tr>
                 @empty
