@@ -6,6 +6,11 @@
     <h1>Students</h1>
     <p><a href="{{ route('students.create') }}">Create Student</a></p>
 
+    <div class="search-bar">
+        <label for="search">Search Students</label>
+        <input type="search" id="search" placeholder="Search by name, email, or phone...">
+    </div>
+
     <div class="table-container">
         <table>
             <thead>
@@ -17,7 +22,7 @@
                     <th scope="col">Actions</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="student-table-body">
                 @forelse ($students as $student)
                     <tr>
                         <td>{{ $student->id }}</td>
@@ -28,7 +33,7 @@
                             <a href="{{ route('students.show', $student) }}">View</a>
                             @can('manage-student', $student)
                                 <a href="{{ route('students.edit', $student) }}">Edit</a>
-                                @include('partials.delete-form', ['action' => route('students.destroy', $student), 'confirmation' => 'Delete this student?', 'label' => 'Delete student ' . $student->name])
+                                <button type="button" class="btn-danger" data-id="{{ $student->id }}" onclick="openDeleteModal(this)">Delete</button>
                             @endcan
                         </td>
                     </tr>
@@ -38,4 +43,10 @@
             </tbody>
         </table>
     </div>
+
+    <x-modal id="student-modal" />
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/students.js') }}"></script>
+@endpush
