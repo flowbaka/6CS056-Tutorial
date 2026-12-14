@@ -59,3 +59,67 @@ dd {
 .table-container {
     overflow-x: auto;
 }
+
+.search-bar {
+    margin-bottom: 12px;
+}
+
+.btn-danger {
+    color: #b00000;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal.open {
+    display: flex;
+}
+
+.modal-box {
+    background: #fff;
+    padding: 20px;
+    width: 90%;
+    max-width: 420px;
+    border: 1px solid #ccc;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.modal-close {
+    margin: 0;
+    font-size: 20px;
+    border: none;
+    background: transparent;
+}
+
+.detail-label {
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.detail-value {
+    margin-bottom: 10px;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
