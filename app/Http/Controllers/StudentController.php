@@ -5,18 +5,35 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Student;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class StudentController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
-        $students = Gate::allows('view-all')
-            ? Student::latest()->get()
-            : $request->user()->students()->latest()->get();
+        $query = Gate::allows('view-all')
+            ? Student::query()
+            : $request->user()->students();
+
+        if ($request->filled('search')) {
+            $search = $request->string('search')->toString();
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $students = $query->latest()->get();
+
+        if ($request->ajax()) {
+            return response()->json($students, 200);
+        }
 
         return view('student.list', ['students' => $students]);
     }
@@ -62,8 +79,22 @@ class StudentController extends Controller
         return redirect()->route('students.show', $student)->with('success', 'Student updated successfully!');
     }
 
-    public function destroy(Student $student): RedirectResponse
+    public function delete(Student $student): View
     {
+        Gate::authorize('manage-student', $student);
+
+        return view('student.partials.delete-confirmation', ['student' => $student]);
+    }
+
+    public function destroy(Request $request, Student $student): RedirectResponse|Response
+    {
+        if ($request->ajax()) {
+            Gate::authorize('manage-student', $student);
+            $student->delete();
+
+            return response()->noContent();
+        }
+
         if (Gate::denies('manage-student', $student)) {
             return redirect()->route('students.index')->with('error', 'You are not authorized to delete this student.');
         }

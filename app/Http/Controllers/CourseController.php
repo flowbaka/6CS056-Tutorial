@@ -5,18 +5,34 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
-        $courses = Gate::allows('view-all')
-            ? Course::latest()->get()
-            : $request->user()->courses()->latest()->get();
+        $query = Gate::allows('view-all')
+            ? Course::query()
+            : $request->user()->courses();
+
+        if ($request->filled('search')) {
+            $search = $request->string('search')->toString();
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('difficulty', 'like', "%{$search}%");
+            });
+        }
+
+        $courses = $query->latest()->get();
+
+        if ($request->ajax()) {
+            return response()->json($courses, 200);
+        }
 
         return view('course.list', ['courses' => $courses]);
     }
@@ -62,8 +78,22 @@ class CourseController extends Controller
         return redirect()->route('courses.show', $course)->with('success', 'Course updated successfully!');
     }
 
-    public function destroy(Course $course): RedirectResponse
+    public function delete(Course $course): View
     {
+        Gate::authorize('manage-course', $course);
+
+        return view('course.partials.delete-confirmation', ['course' => $course]);
+    }
+
+    public function destroy(Request $request, Course $course): RedirectResponse|Response
+    {
+        if ($request->ajax()) {
+            Gate::authorize('manage-course', $course);
+            $course->delete();
+
+            return response()->noContent();
+        }
+
         if (Gate::denies('manage-course', $course)) {
             return redirect()->route('courses.index')->with('error', 'You are not authorized to delete this course.');
         }
