@@ -1,10 +1,14 @@
 <?php
 
 use App\Models\Course;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
+
+beforeEach(function () {
+    $this->actingAs(\App\Models\User::factory()->create(['role' => 'admin']));
+});
 
 /** @return array<string, mixed> */
 function coursePayload(array $overrides = []): array
@@ -23,16 +27,20 @@ test('courses list shows an empty state', function () {
     $this->get(route('courses.index'))->assertSee('No courses found.');
 });
 
-test('courses list displays all saved courses', function () {
-    $courses = Course::factory()->count(11)->sequence(fn ($sequence): array => [
-        'name' => 'Course '.$sequence->index,
-    ])->create();
-
-    $this->get(route('courses.index'))
-        ->assertSee($courses->first()->name)
-        ->assertSee($courses->last()->name)
-        ->assertViewIs('course.list')
-        ->assertViewHas('courses', fn (Collection $records): bool => $records->count() === 11);
+test('courses pagination, ownership and async deletion', function () {
+    $owner = \App\Models\User::factory()->create();
+    $records = Course::factory(11)->for($owner)->create(['name' => 'Example']);
+    $other = Course::factory()->create(['name' => 'Example']);
+    $this->get(route('courses.index'))->assertViewHas('courses', fn (LengthAwarePaginator $list) => $list->total() === 12 && $list->count() === 10);
+    $this->actingAs($owner)->getJson('/courses?search=Example&page=2')
+        ->assertJsonCount(1, 'data')->assertJsonPath('last_page', 2)->assertJsonPath('current_page', 2);
+    $this->getJson('/courses?search=zzzzxxxxx')->assertJsonCount(0, 'data');
+    $this->get(route('courses.delete', $other))->assertForbidden();
+    $headers = ['X-Requested-With' => 'XMLHttpRequest'];
+    $this->deleteJson(route('courses.destroy', $other), [], $headers)->assertForbidden();
+    $this->get(route('courses.delete', $records->first()))->assertSee('delete-confirmation');
+    $this->deleteJson(route('courses.destroy', $records->first()), [], $headers)->assertNoContent();
+    $this->getJson('/courses')->assertJsonPath('last_page', 1);
 });
 
 test('course creation form submits to the store route with csrf protection', function () {

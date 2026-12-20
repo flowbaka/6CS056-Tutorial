@@ -2,10 +2,14 @@
 
 use App\Models\Student;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
+
+beforeEach(function () {
+    $this->actingAs(\App\Models\User::factory()->create(['role' => 'admin']));
+});
 
 /** @return array<string, mixed> */
 function studentPayload(array $overrides = []): array
@@ -23,14 +27,20 @@ test('students list shows an empty state', function () {
     $this->get(route('students.index'))->assertSee('No students found.');
 });
 
-test('students list displays all saved students', function () {
-    $students = Student::factory()->count(11)->create();
-
-    $this->get(route('students.index'))
-        ->assertSee($students->first()->email)
-        ->assertSee($students->last()->email)
-        ->assertViewIs('student.list')
-        ->assertViewHas('students', fn (Collection $records): bool => $records->count() === 11);
+test('students pagination, ownership and async deletion', function () {
+    $owner = \App\Models\User::factory()->create();
+    $records = Student::factory(11)->for($owner)->create(['name' => 'Example']);
+    $other = Student::factory()->create(['name' => 'Example']);
+    $this->get(route('students.index'))->assertViewHas('students', fn (LengthAwarePaginator $list) => $list->total() === 12 && $list->count() === 10);
+    $this->actingAs($owner)->getJson('/students?search=Example&page=2')
+        ->assertJsonCount(1, 'data')->assertJsonPath('last_page', 2)->assertJsonPath('current_page', 2);
+    $this->getJson('/students?search=zzzzxxxxx')->assertJsonCount(0, 'data');
+    $this->get(route('students.delete', $other))->assertForbidden();
+    $headers = ['X-Requested-With' => 'XMLHttpRequest'];
+    $this->deleteJson(route('students.destroy', $other), [], $headers)->assertForbidden();
+    $this->get(route('students.delete', $records->first()))->assertSee('delete-confirmation');
+    $this->deleteJson(route('students.destroy', $records->first()), [], $headers)->assertNoContent();
+    $this->getJson('/students')->assertJsonPath('last_page', 1);
 });
 
 test('student creation form submits to the store route with csrf protection', function () {
@@ -209,5 +219,5 @@ test('student date validation accepts a valid date as specified in the workshop'
     $this->post(route('students.store'), studentPayload(['date_of_birth' => '2099-01-01']))
         ->assertRedirectToRoute('students.index')->assertSessionHasNoErrors();
 
-    $this->assertDatabaseHas('students', ['email' => 'asha@example.com', 'date_of_birth' => '2099-01-01']);
+    expect(Student::where('email', 'asha@example.com')->sole()->date_of_birth->toDateString())->toBe('2099-01-01');
 });

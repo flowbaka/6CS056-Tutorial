@@ -8,7 +8,7 @@
 
     <div class="search-bar">
         <label for="search">Search Students</label>
-        <input type="search" id="search" placeholder="Search by name, email, or phone...">
+        <input type="search" id="search" maxlength="255" value="{{ request('search') }}" placeholder="Search by name, email, or phone...">
     </div>
 
     <div class="table-container">
@@ -43,6 +43,8 @@
             </tbody>
         </table>
     </div>
+
+    @include('partials.pager', ['records' => $students])
 
     <x-modal id="student-modal" />
 @endsection

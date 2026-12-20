@@ -4,28 +4,32 @@ const modalBody = modal.querySelector(".modal-body");
 const searchInput = document.getElementById("search");
 const tbody = document.getElementById("course-table-body");
 
-let controller = null;
-let timeoutId = null;
+let confirmation = null;
 
 async function openDeleteModal(button) {
     const id = button.dataset.id;
+    confirmation?.abort();
+    confirmation = new AbortController();
+    const { signal } = confirmation;
     modalTitle.textContent = "Confirm Deletion";
     modalBody.innerHTML = "<p>Loading...</p>";
     modal.classList.add("open");
 
     try {
-        const response = await fetch(`/courses/${id}/delete`);
-        if (!response.ok) {
+        const response = await fetch(`/courses/${id}/delete`, { signal });
+        if (!response.ok || response.redirected) {
             throw new Error("Could not load content");
         }
         modalBody.innerHTML = await response.text();
     } catch {
+        if (signal.aborted) return;
         modalBody.innerHTML = "<p class='error'>Failed to load delete confirmation.</p>";
     }
 }
 
 document.addEventListener("click", (e) => {
     if (e.target.closest(".modal-close, [data-modal-close]") || e.target === modal) {
+        confirmation?.abort();
         modal.classList.remove("open");
     }
 });
@@ -50,50 +54,19 @@ async function confirmDelete(button) {
             },
         });
 
-        if (!response.ok) {
+        if (!response.ok || response.redirected) {
             throw new Error(`Request failed with status ${response.status}`);
         }
 
+        confirmation?.abort();
         modal.classList.remove("open");
-        await searchCourses();
+        await reload();
     } catch (error) {
         console.error(error);
         alert("Could not delete the course. Please try again.");
     } finally {
         button.disabled = false;
         button.textContent = "Yes, Delete";
-    }
-}
-
-async function searchCourses() {
-    if (controller) {
-        controller.abort();
-    }
-    controller = new AbortController();
-
-    const params = new URLSearchParams({ search: searchInput.value.trim() });
-
-    try {
-        const response = await fetch(`/courses?${params}`, {
-            headers: {
-                Accept: "application/json",
-                "X-Requested-With": "XMLHttpRequest",
-            },
-            signal: controller.signal,
-        });
-
-        if (!response.ok) {
-            throw new Error(`Server responded with ${response.status}`);
-        }
-
-        const courses = await response.json();
-        renderCourses(courses);
-    } catch (error) {
-        if (error.name === "AbortError") {
-            return;
-        }
-        console.error(error);
-        tbody.innerHTML = '<tr><td colspan="6" class="error">Failed to load courses.</td></tr>';
     }
 }
 
@@ -136,7 +109,4 @@ function escapeHtml(value) {
     return div.innerHTML;
 }
 
-searchInput.addEventListener("input", () => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(searchCourses, 300);
-});
+const reload = setupPager(searchInput, tbody, renderCourses);

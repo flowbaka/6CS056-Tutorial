@@ -20,6 +20,7 @@ class CourseController extends Controller
             ? Course::query()
             : $request->user()->courses();
 
+        $request->validate(['page' => 'sometimes|integer|min:1', 'search' => 'nullable|string|max:255']);
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
             $query->where(function ($q) use ($search) {
@@ -28,10 +29,14 @@ class CourseController extends Controller
             });
         }
 
-        $courses = $query->latest()->get();
+        $courses = $query->latest()->orderByDesc('id')->paginate(10, ['id','name','duration','fee','difficulty','is_active','user_id']);
 
-        if ($request->ajax()) {
-            return response()->json($courses, 200);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'data' => $courses->getCollection()->makeHidden('user_id'),
+                'current_page' => $courses->currentPage(),
+                'last_page' => $courses->lastPage(),
+            ]);
         }
 
         return view('course.list', ['courses' => $courses]);

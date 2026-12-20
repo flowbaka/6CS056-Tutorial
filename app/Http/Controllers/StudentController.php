@@ -20,6 +20,7 @@ class StudentController extends Controller
             ? Student::query()
             : $request->user()->students();
 
+        $request->validate(['page' => 'sometimes|integer|min:1', 'search' => 'nullable|string|max:255']);
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
             $query->where(function ($q) use ($search) {
@@ -29,10 +30,14 @@ class StudentController extends Controller
             });
         }
 
-        $students = $query->latest()->get();
+        $students = $query->latest()->orderByDesc('id')->paginate(10, ['id','name','email','phone','user_id']);
 
-        if ($request->ajax()) {
-            return response()->json($students, 200);
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'data' => $students->getCollection()->makeHidden('user_id'),
+                'current_page' => $students->currentPage(),
+                'last_page' => $students->lastPage(),
+            ]);
         }
 
         return view('student.list', ['students' => $students]);

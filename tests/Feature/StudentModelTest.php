@@ -5,7 +5,7 @@ use Carbon\Carbon;
 
 test('student age changes on the birthday', function (string $today, int $expectedAge) {
     $this->travelTo(Carbon::parse($today));
-    $student = Student::factory()->make(['date_of_birth' => '2000-04-12']);
+    $student = Student::factory()->state(['user_id' => 1])->make(['date_of_birth' => '2000-04-12']);
 
     expect($student->age)->toBe($expectedAge);
 })->with([
@@ -15,7 +15,7 @@ test('student age changes on the birthday', function (string $today, int $expect
 ]);
 
 test('student age is null when the birthday is missing', function () {
-    $student = Student::factory()->withoutOptionalDetails()->make();
+    $student = Student::factory()->state(['user_id' => 1])->withoutOptionalDetails()->make();
 
     expect($student->age)->toBeNull();
 });
