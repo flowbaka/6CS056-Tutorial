@@ -3,47 +3,32 @@
 @section('title', 'Courses')
 
 @section('content')
-    <h1>Courses</h1>
-    <p><a href="{{ route('courses.create') }}">Create Course</a></p>
-
-    <div class="search-bar">
-        <label for="search">Search Courses</label>
-        <input type="search" id="search" maxlength="255" value="{{ request('search') }}" placeholder="Search by course name or difficulty...">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">Courses</h2>
+            <p class="text-sm text-gray-600 mt-1">Browse and manage available courses.</p>
+        </div>
+        <a href="{{ route('courses.create') }}"
+           class="inline-flex items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition">
+            Create Course
+        </a>
     </div>
 
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Duration</th>
-                    <th scope="col">Fee</th>
-                    <th scope="col">Difficulty</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Actions</th>
-                </tr>
-            </thead>
-            <tbody id="course-table-body">
-                @forelse ($courses as $course)
-                    <tr>
-                        <td>{{ $course->name }}</td>
-                        <td>{{ $course->duration }} {{ $course->duration === 1 ? 'week' : 'weeks' }}</td>
-                        <td>{{ $course->formatted_fee }}</td>
-                        <td>{{ $course->difficulty }}</td>
-                        <td>{{ $course->is_active ? 'Active' : 'Inactive' }}</td>
-                        <td>
-                            <a href="{{ route('courses.show', $course) }}">View</a>
-                            @can('manage-course', $course)
-                                <a href="{{ route('courses.edit', $course) }}">Edit</a>
-                                <button type="button" class="btn-danger" data-id="{{ $course->id }}" onclick="openDeleteModal(this)">Delete</button>
-                            @endcan
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6">No courses found.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="mb-6">
+        <label for="search" class="block text-sm font-medium text-gray-700 mb-1">Search Courses</label>
+        <input type="search" id="search" maxlength="255" value="{{ request('search') }}"
+               placeholder="Search by course name or difficulty..."
+               class="w-full max-w-md rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+    </div>
+
+    <div id="course-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @forelse ($courses as $course)
+            <x-course-card :course="$course" />
+        @empty
+            <div class="col-span-full rounded-lg border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+                No courses found.
+            </div>
+        @endforelse
     </div>
 
     @include('partials.pager', ['records' => $courses])

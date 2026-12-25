@@ -1,4 +1,4 @@
-function setupPager(input, body, render) {
+function setupPager(input, container, render) {
     const previous = document.getElementById('previous');
     const next = document.getElementById('next');
     const label = document.getElementById('page-label');
@@ -33,13 +33,16 @@ function setupPager(input, body, render) {
             render(result.data);
         } catch (error) {
             if (signal.aborted) return;
-            body.replaceChildren();
-            const cell = body.insertRow().insertCell();
-            cell.colSpan = body.closest('table').tHead.rows[0].cells.length;
+            container.replaceChildren();
+            const box = document.createElement('div');
+            box.className = 'col-span-full rounded-lg border border-red-200 bg-red-50 p-6 text-center text-sm text-red-800';
             const retry = document.createElement('button');
+            retry.type = 'button';
             retry.textContent = 'Retry';
+            retry.className = 'ml-2 inline-flex items-center rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 cursor-pointer';
             retry.onclick = () => load(page);
-            cell.append('Unable to load results. ', retry);
+            box.append('Unable to load results. ', retry);
+            container.appendChild(box);
         } finally {
             if (!signal.aborted) update(false);
         }
