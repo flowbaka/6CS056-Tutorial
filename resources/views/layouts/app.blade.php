@@ -7,14 +7,21 @@
     <title>@yield('title') - Student and Course Management</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
-    @include('partials.navigation')
-    <hr>
+<body class="bg-gray-50 text-gray-900 antialiased">
+    <div class="min-h-screen flex flex-col md:flex-row">
+        @include('partials.navigation')
 
-    <main>
-        @include('partials.flash')
-        @yield('content')
-    </main>
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="bg-white border-b border-gray-200 px-6 py-4">
+                <h1 class="text-xl font-semibold text-gray-900">@yield('title', 'Student and Course Management')</h1>
+            </header>
+
+            <main class="flex-1 p-6">
+                @include('partials.flash')
+                @yield('content')
+            </main>
+        </div>
+    </div>
 
     @stack('scripts')
 </body>
